@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>প্রোফাইল ফটো ফ্রেম মেকার</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600&display=swap');
+        body { font-family: 'Hind Siliguri', sans-serif; background-color: #f0f2f5; text-align: center; padding: 20px; }
+        .main-card { background: white; max-width: 500px; margin: auto; padding: 20px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        .canvas-wrapper { margin: 20px auto; border: 2px solid #ddd; border-radius: 10px; overflow: hidden; line-height: 0; background-color: #fff; }
+        .btn { padding: 12px 25px; border: none; border-radius: 10px; cursor: pointer; font-size: 16px; font-weight: 600; margin: 10px; transition: 0.3s; }
+        .btn-upload { background-color: #1a73e8; color: white; }
+        .btn-download { background-color: #28a745; color: white; }
+        .btn:hover { opacity: 0.9; }
+        #upload-input { display: none; }
+        p { color: #666; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<meta property="og:title" content="ফটো ফ্রেম মেকার">
+<meta property="og:description" content="আপনার প্রোফাইল ছবির জন্য ফ্রেম তৈরি করুন।">
+<meta property="og:image" content="https://i.postimg.cc/65s3d5Kk/20260105-195357.png">
+
+
+<div class="main-card">
+    <h2>ভোট দিবো ধানের শীষে🌾</h2>
+    <p>আসন্ন ত্রয়োদশ জাতীয় সংসদ নির্বাচনে বাংলাদেশ জাতীয়তাবাদী দল বিএনপি মনোনিত সংসদ সদস্য পদপ্রার্থী ৩৮বগুড়া-৩ আসনে আলহাজ্ব আব্দুল মহিত তালুকদার'কে সমর্থন জানাতে,আপনার ছবিটি আপলোড করে ফ্রেমের সাথে অ্যাডজাস্ট করে ছবিটি ডাউনলোড করে আপনার সোস্যাল মিডিয়ার প্রোফাইল পিকচার দিন। ভোট দিবো ধানের শীষে
+      দেশ গড়বো মিলেমিশে।</p>
+
+    <div class="canvas-wrapper">
+        <canvas id="canvas" width="1024" height="1024"></canvas>
+    </div>
+
+    <input type="file" id="upload-input" accept="image/*">
+    <button class="btn btn-upload" onclick="document.getElementById('upload-input').click()">ছবি আপলোড করুন</button>
+    <button class="btn btn-download" id="download-btn">সেভ করুন</button>
+</div>
+
+<script>
+    const canvas = new fabric.Canvas('canvas', {
+        backgroundColor: '#ffffff'
+    });
+
+    // ক্যানভাস রেসপন্সিভ করা
+    function resizeCanvas() {
+        const wrapper = document.querySelector('.canvas-wrapper');
+        const ratio = wrapper.clientWidth / 1024;
+        canvas.setZoom(ratio);
+        canvas.setWidth(1024 * ratio);
+        canvas.setHeight(1024 * ratio);
+    }
+    window.onresize = resizeCanvas;
+    resizeCanvas();
+
+    // আপনার ফ্রেমের লিঙ্ক (নিচের দিকে পজিশন করার জন্য)
+    const frameUrl = 'https://i.postimg.cc/65s3d5Kk/20260105-195357.png';
+
+    // ফ্রেম লোড করার ফাংশন
+    function loadFrame() {
+        fabric.Image.fromURL(frameUrl, function(img) {
+            img.set({
+                originX: 'center',
+                originY: 'bottom', // ফ্রেমের নিচ থেকে হিসাব হবে
+                left: 512,
+                top: 1024, // একদম নিচে বসানো হলো
+                selectable: false,
+                evented: false
+            });
+            
+            // ফ্রেমের চওড়া ক্যানভাসের সমান করা
+            img.scaleToWidth(1024);
+            
+            canvas.setOverlayImage(img, canvas.renderAll.bind(canvas));
+        }, { crossOrigin: 'anonymous' });
+    }
+    loadFrame();
+
+    // ইউজার ইমেজ আপলোড
+    document.getElementById('upload-input').onchange = function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(f) {
+            fabric.Image.fromURL(f.target.result, function(userImg) {
+                // আগের কোনো ছবি থাকলে মুছে ফেলা
+                const existingImages = canvas.getObjects();
+                existingImages.forEach(obj => canvas.remove(obj));
+
+                userImg.set({
+                    left: 512,
+                    top: 512,
+                    originX: 'center',
+                    originY: 'center',
+                    cornerColor: '#1a73e8',
+                    cornerSize: 40,
+                    transparentCorners: false
+                });
+
+                // ছবি যেন ফ্রেমের আড়ালে না যায় তাই স্কেলিং
+                userImg.scaleToWidth(1024);
+                
+                canvas.add(userImg);
+                canvas.sendToBack(userImg);
+                canvas.setActiveObject(userImg);
+            });
+        };
+        reader.readAsDataURL(file);
+    };
+
+    // ডাউনলোড
+    document.getElementById('download-btn').onclick = function() {
+        const dataURL = canvas.toDataURL({
+            format: 'png',
+            quality: 1,
+            multiplier: 1 / canvas.getZoom()
+        });
+        const link = document.createElement('a');
+        link.download = 'profile_with_frame.png';
+        link.href = dataURL;
+        link.click();
+    };
+</script>
+
+</body>
+</html>
